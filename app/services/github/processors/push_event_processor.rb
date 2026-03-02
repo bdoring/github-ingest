@@ -5,6 +5,10 @@ module Github
       def call(payload)
         return unless payload.is_a?(Hash)
 
+        # Attempt to enrich data before creating the event
+        actor = Github::EnrichmentService.find_or_fetch_actor(payload['actor'])
+        repository = Github::EnrichmentService.find_or_fetch_repository(payload['repo'])
+
         ::PushEvent.create!(
           github_event_id: payload['id'],
           data: payload,
@@ -12,7 +16,9 @@ module Github
           github_push_id: payload.dig('payload', 'push_id'),
           ref: payload.dig('payload', 'ref'),
           head: payload.dig('payload', 'head'),
-          before: payload.dig('payload', 'before')
+          before: payload.dig('payload', 'before'),
+          actor: actor,
+          repository: repository
         )
         Rails.logger.info("PushEventProcessor: Persisted event #{payload['id']}")
       rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid

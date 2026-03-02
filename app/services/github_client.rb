@@ -1,6 +1,7 @@
 require 'net/http'
+require 'addressable/uri'
 
-# A simple, dependency-free client for interacting with the GitHub API.
+# A simple client for interacting with the GitHub API.
 class GithubClient
   API_URL = 'https://api.github.com/events'.freeze
 
@@ -8,12 +9,30 @@ class GithubClient
     uri = URI(API_URL)
     response = make_request(uri)
 
-    return [] unless response.is_a?(Net::HTTPSuccess)
+    unless response.is_a?(Net::HTTPSuccess)
+      Rails.logger.warn("GithubClient Failure: #{response.code} #{response.message}")
+      return []
+    end
 
     parse_response(response.body)
   rescue StandardError => e
     Rails.logger.error("GithubClient Error: #{e.message}")
     []
+  end
+
+  def fetch_resource(url)
+    # Use Addressable to parse and normalize the URL (handling unsafe chars like brackets)
+    uri = URI(Addressable::URI.parse(url).normalize.to_s)
+    response = make_request(uri)
+    unless response.is_a?(Net::HTTPSuccess)
+      Rails.logger.warn("GithubClient Resource Failure: #{response.code} #{response.message}")
+      return nil
+    end
+
+    parse_response(response.body)
+  rescue StandardError => e
+    Rails.logger.error("GithubClient Error: #{e.message}")
+    nil
   end
 
   private

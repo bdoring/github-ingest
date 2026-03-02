@@ -10,9 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_03_02_030000) do
+ActiveRecord::Schema[7.1].define(version: 2026_03_02_040000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
+
+  create_table "actors", force: :cascade do |t|
+    t.bigint "github_id", null: false
+    t.jsonb "data"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_id"], name: "index_actors_on_github_id", unique: true
+  end
 
   create_table "push_events", force: :cascade do |t|
     t.string "github_event_id"
@@ -24,6 +32,21 @@ ActiveRecord::Schema[7.1].define(version: 2026_03_02_030000) do
     t.string "ref"
     t.string "head"
     t.string "before"
+    t.bigint "actor_id"
+    t.bigint "repository_id"
+    t.index ["actor_id"], name: "index_push_events_on_actor_id"
     t.index ["github_event_id"], name: "index_push_events_on_github_event_id", unique: true
+    t.index ["repository_id"], name: "index_push_events_on_repository_id"
   end
+
+  create_table "repositories", force: :cascade do |t|
+    t.bigint "github_id", null: false
+    t.jsonb "data"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["github_id"], name: "index_repositories_on_github_id", unique: true
+  end
+
+  add_foreign_key "push_events", "actors"
+  add_foreign_key "push_events", "repositories"
 end

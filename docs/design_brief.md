@@ -16,3 +16,26 @@ Build a reliable, unattended service to ingest public `PushEvent` data from GitH
     - **`github_*` Prefix:** External IDs (`github_repository_id`, `github_push_id`) are prefixed to distinguish them from internal foreign keys.
     - **Git Terms:** `ref`, `head`, `before` remain unprefixed as they are universal Git concepts.
 - **Resilience (Nullability):** Structured columns are **nullable**. We depend on an external API; if a field is missing, we persist the record with raw `data` rather than rejecting it to prevent data loss.
+
+### Story 3: Enrich Push Events
+- **Normalization & Redundancy:**
+    - **Decision:** `github_repository_id` is retained on `push_events` despite the new `repositories` table.
+    - **Rationale:** Decouples ingestion from enrichment. If enrichment fails, events remain queryable by external ID. It also optimizes high-volume queries by avoiding joins.
+- **Table Naming:**
+    - **Decision:** Used simple names (`actors`, `repositories`) over namespaced ones (`github_actors`).
+    - **Rationale:** Context is strictly GitHub. In a multi-source system, we would namespace these to prevent collisions.
+- **Refactoring (Rule of Three):**
+    - **Decision:** Refactored `EnrichmentService` to a shared pattern immediately (2 instances) rather than waiting for a 3rd.
+    - **Rationale:** The logic for actors and repositories was structurally identical. Early abstraction improved clarity and testability without premature coupling.
+- **Deduplication (Find-or-Fetch):**
+    - **Decision:** The enrichment service queries the database for an existing `Actor` or `Repository` by `github_id` before attempting an API request.
+    - **Rationale:** Minimizes HTTP requests to satisfy the requirement of avoiding unnecessary repeated fetches, which is critical for operating within rate limits.
+- **URL Handling (Addressable):**
+    - **Decision:** Added `addressable` gem to parse and normalize URLs before fetching.
+    - **Rationale:** The standard Ruby `URI` library is strict and fails on valid GitHub URLs containing brackets (e.g., `...[bot]`). `Addressable` handles these edge cases robustly without manual string manipulation.
+
+## 4. Future Considerations for High Volume
+If processing volume increased significantly (e.g., consuming the full GitHub Firehose), the following optimizations would be applied:
+- **Batch Enrichment:** Instead of checking the database for each actor/repository individually (N+1 queries), we would collect all IDs from a batch of events and query existing records in a single database call (`WHERE github_id IN (...)`).
+- **Caching Layer:** A distributed cache (Redis) could store the existence of high-frequency actors (like bots) to avoid hitting the database repeatedly for the same entities across different ingestion batches.
+- **Asynchronous Processing:** Enrichment could be moved to background jobs (Sidekiq/Solid Queue). This would allow the ingestion to remain fast and real-time, while enrichment happens eventually, throttled independently to respect API limits.
