@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_03_02_040000) do
+ActiveRecord::Schema[7.1].define(version: 2026_03_02_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -37,6 +37,15 @@ ActiveRecord::Schema[7.1].define(version: 2026_03_02_040000) do
     t.index ["actor_id"], name: "index_push_events_on_actor_id"
     t.index ["github_event_id"], name: "index_push_events_on_github_event_id", unique: true
     t.index ["repository_id"], name: "index_push_events_on_repository_id"
+  end
+
+  create_table "rate_limits", force: :cascade do |t|
+    t.datetime "reset_at"
+    t.integer "remaining_requests"
+    t.string "key", default: "github_public", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_rate_limits_on_key", unique: true
   end
 
   create_table "repositories", force: :cascade do |t|

@@ -8,7 +8,7 @@ Build a reliable, unattended service to ingest public `PushEvent` data from GitH
 ### Story 1: Ingest GitHub Push Events
 - **Architecture:** Orchestrator (`IngestionService`) -> Processor pattern to separate I/O from business logic.
 - **Idempotency:** Unique database index on `github_event_id` prevents duplicates.
-- **Rate Limiting:** Scheduled cron every minute maximizes the unauthenticated rate limit.
+- **Scheduling:** Scheduled cron every minute maximizes the unauthenticated rate limit (60 req/hr).
 
 ### Story 2: Persist Raw and Structured Data
 - **Column Naming:**
@@ -33,6 +33,11 @@ Build a reliable, unattended service to ingest public `PushEvent` data from GitH
 - **URL Handling (Addressable):**
     - **Decision:** Added `addressable` gem to parse and normalize URLs before fetching.
     - **Rationale:** The standard Ruby `URI` library is strict and fails on valid GitHub URLs containing brackets (e.g., `...[bot]`). `Addressable` handles these edge cases robustly without manual string manipulation.
+
+### Story 4: Operability and Resilience
+- **Rate Limit Handling:**
+    - **Decision:** Implemented a `rate_limits` table to store the `reset_at` timestamp provided by the GitHub API upon hitting a `403` limit.
+    - **Rationale:** Before making any API request, the `GithubClient` checks this table. If the current time is before the `reset_at` time, the client skips the request and logs that it is waiting. This prevents the service from making useless API calls and spamming logs for an hour, satisfying the "no crash-loop" requirement. The state is automatically cleared on the next successful request.
 
 ## 4. Future Considerations for High Volume
 If processing volume increased significantly (e.g., consuming the full GitHub Firehose), the following optimizations would be applied:
