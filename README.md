@@ -74,5 +74,16 @@ PushEvent.last
 ### Inspect with a GUI Client
 
 You can also connect to the `strongmind_github_ingest_development` database using a GUI client like Postico to browse the `push_events` table directly.
+
+### Running tests
+This project uses RSpec for unit and integration testing.
+
+#### Run the full suite
+```bash
+bundle exec rspec
 ```
+
+#### Run a specific test file
+```bash
+bundle exec rspec spec/path/to/your_spec.rb
 ```

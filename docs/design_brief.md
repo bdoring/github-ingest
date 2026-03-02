@@ -38,6 +38,19 @@ Build a reliable, unattended service to ingest public `PushEvent` data from GitH
 - **Rate Limit Handling:**
     - **Decision:** Implemented a `rate_limits` table to store the `reset_at` timestamp provided by the GitHub API upon hitting a `403` limit.
     - **Rationale:** Before making any API request, the `GithubClient` checks this table. If the current time is before the `reset_at` time, the client skips the request and logs that it is waiting. This prevents the service from making useless API calls and spamming logs for an hour, satisfying the "no crash-loop" requirement. The state is automatically cleared on the next successful request.
+### Extension D: Testing Strategy
+- **Unit Tests:** The core logic of the application is covered by unit tests for the following components:
+    - `RateLimit`: Ensures that the rate limiting logic and header parsing work as expected.
+    - `GithubClient`: Verifies that API requests are made correctly, and responses are handled correctly.
+    - `EnrichmentService`: Confirms that records are enriched by retrieving and storing relevant information, including testing cache hits.
+    - `IngestionService`: Verifies the orchestration of fetching events and delegating processing to the PushEventProcessor.
+    - `PushEventProcessor`: Validates the data extraction and persistence logic.
+- **Integration Tests:** An integration test is used to check the whole operation of this code.
+- **Integration tests placement** 
+    - The integration test for the GitHub event ingestion pipeline is located in `spec/lib/tasks/github_rake_spec.rb`. While `spec/requests` is the conventional location for integration tests in Rails, I chose to place this test alongside the `github:ingest` rake task because the rake task *is* the primary entry point for the ingestion process, this clearly communicates that the test verifies the entire flow, from the scheduled task to the database persistence. This is something I would have discussed with the team about better placement.
+- **Tests purpose**
+    - This test strategy aligns with the principles of the test pyramid, which advocates for a large base of unit tests to cover individual components, a smaller suite of integration tests to validate interactions between components, and minimal end-to-end tests.
+    - Given the assessment scope, I focused on implementing a comprehensive suite of unit tests and an integration test.
 
 ## 4. Future Considerations for High Volume
 If processing volume increased significantly (e.g., consuming the full GitHub Firehose), the following optimizations would be applied:
