@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_03_01_224311) do
+ActiveRecord::Schema[7.1].define(version: 2026_03_02_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -19,7 +19,11 @@ ActiveRecord::Schema[7.1].define(version: 2026_03_01_224311) do
     t.jsonb "data"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "github_repository_id"
+    t.bigint "github_push_id"
+    t.string "ref"
+    t.string "head"
+    t.string "before"
     t.index ["github_event_id"], name: "index_push_events_on_github_event_id", unique: true
   end
-
 end

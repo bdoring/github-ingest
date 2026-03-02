@@ -3,9 +3,16 @@ module Github
     # Handles the persistence of a single 'PushEvent' payload.
     class PushEventProcessor
       def call(payload)
+        return unless payload.is_a?(Hash)
+
         ::PushEvent.create!(
           github_event_id: payload['id'],
-          data: payload
+          data: payload,
+          github_repository_id: payload.dig('repo', 'id'),
+          github_push_id: payload.dig('payload', 'push_id'),
+          ref: payload.dig('payload', 'ref'),
+          head: payload.dig('payload', 'head'),
+          before: payload.dig('payload', 'before')
         )
         Rails.logger.info("PushEventProcessor: Persisted event #{payload['id']}")
       rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
